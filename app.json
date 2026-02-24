@@ -3,6 +3,7 @@
     "name": "zora-expo",
     "slug": "zora-expo",
     "version": "1.0.0",
+    "jsEngine": "jsc",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "splash": {

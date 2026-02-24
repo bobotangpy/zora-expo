@@ -38,6 +38,19 @@ const getSign = async () => {
 };
 
 const Title = ({ mainCat }) => {
+  const [imgPath, setImgPath] = React.useState(null);
+  const [sign, setSign] = React.useState(null);
+
+  React.useEffect(() => {
+    const loadData = async () => {
+      const p = await getPath();
+      const s = await getSign();
+      setImgPath(p);
+      setSign(s);
+    };
+    loadData();
+  }, []);
+
   let txt =
     mainCat === "horoscope"
       ? "Horoscope of the Month"
@@ -46,9 +59,6 @@ const Title = ({ mainCat }) => {
       : mainCat === "men"
       ? "Shop Men"
       : "";
-
-  // let imgPath = SyncStorage.get("imgPath");
-  let imgPath = getPath();
 
   return (
     <View style={styles.title}>
@@ -82,16 +92,17 @@ const Title = ({ mainCat }) => {
               { fontSize: 28, backgroundColor: "#000", opacity: 0.8 },
             ]}
           >
-            {/* {SyncStorage.get("monthSign")} */}
-            {getSign()}
+            {sign}
           </Text>
-          <Image
-            source={imgPath}
-            style={{
-              width: 40,
-              height: 40,
-            }}
-          />
+          {imgPath && (
+            <Image
+              source={imgPath}
+              style={{
+                width: 40,
+                height: 40,
+              }}
+            />
+          )}
         </View>
       )}
     </View>

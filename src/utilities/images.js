@@ -1,5 +1,5 @@
-const ICON_BASE_URL = '../assets/images/icons/';
-const BG_BASE_URL = '../assets/images/background/';
+const ICON_BASE_URL = "../assets/images/icons/";
+const BG_BASE_URL = "../assets/images/background/";
 
 export const images = {
   aquarius: require(`${ICON_BASE_URL}Aquarius.png`),

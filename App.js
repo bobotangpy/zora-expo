@@ -52,7 +52,7 @@ const App = () => {
 
   const initStorage = async () => {
     // const data = await SyncStorage.init();
-    console.log("AsyncStorage is ready!", data);
+    console.log("AsyncStorage is ready!");
 
     let date = moment().format("YYYY-MM-DD");
     let month = Number(date.split("-")[1]);

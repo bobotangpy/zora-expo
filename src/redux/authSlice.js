@@ -1,6 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
 import API from "../services/api";
-// import SyncStorage from "sync-storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const api = new API();
@@ -9,19 +8,23 @@ const api = new API();
 const authSlice = createSlice({
   name: "auth",
   initialState: {
-    // isAuthenticated: SyncStorage.get('user_token'),
-    // userId: SyncStorage.get('user_id'),
-    // userName: SyncStorage.get('username'),
-    // userSign: SyncStorage.get('horoscope'),
-    isAuthenticated: async () => await AsyncStorage.getItem("user_token"),
-    userId: async () => await AsyncStorage.getItem("user_id"),
-    userName: async () => await AsyncStorage.getItem("username"),
-    userSign: async () => await AsyncStorage.getItem("horoscope"),
+    isAuthenticated: false,
+    userId: null,
+    userName: null,
+    userSign: null,
     msg: null,
   },
   reducers: {
+    hydrateState: (state, action) => {
+      // Hydrate state from AsyncStorage
+      const { token, id, username, horoscope } = action.payload;
+      state.isAuthenticated = Boolean(token);
+      state.userId = id;
+      state.userName = username;
+      state.userSign = horoscope;
+    },
     loginSuccess: (state, action) => {
-      state.isAuthenticated = action.payload.token;
+      state.isAuthenticated = true;
       state.userId = action.payload.id;
       state.userName = action.payload.username;
       state.userSign = action.payload.horoscope;
@@ -39,55 +42,66 @@ const authSlice = createSlice({
     },
   },
 });
+
 export default authSlice.reducer;
 
 // Actions
-const { loginSuccess, loginFailed, logout } = authSlice.actions;
+const { hydrateState, loginSuccess, loginFailed, logout } = authSlice.actions;
 
-export const loginUser = (email, password) => async (dispatch) => {
+// Thunks
+export const hydrateAuthState = () => async (dispatch) => {
   try {
-    await api.login(email, password).then((res) => {
-      if (res) {
-        // console.log('res:::', res);
+    const token = await AsyncStorage.getItem("user_token");
+    const id = await AsyncStorage.getItem("user_id");
+    const username = await AsyncStorage.getItem("username");
+    const horoscope = await AsyncStorage.getItem("horoscope");
 
-        if (res === "Wrong Email or Password") {
-          dispatch(loginFailed());
-        } else if (res.token) {
-          // SyncStorage.set('user_token', res.token);
-          // SyncStorage.set('user_id', res.id);
-          // SyncStorage.set('username', res.name);
-          // SyncStorage.set('email', email);
-          // SyncStorage.set('horoscope', res.horoscope);
-          await AsyncStorage.setItem("user_token", res.token);
-          await AsyncStorage.setItem("user_id", res.id);
-          await AsyncStorage.setItem("username", res.name);
-          await AsyncStorage.setItem("email", email);
-          await AsyncStorage.setItem("horoscope", res.horoscope);
-          await dispatch(loginSuccess(res));
-        }
-      }
-    });
-  } catch (e) {
-    return console.error(e.message);
+    dispatch(
+      hydrateState({
+        token,
+        id,
+        username,
+        horoscope,
+      }),
+    );
+  } catch (error) {
+    console.error("Failed to hydrate auth state:", error);
   }
 };
 
-export const logoutUser = async () => {
-  return (dispatch) => {
-    console.log("logging out");
-    // SyncStorage.remove("user_token");
-    // SyncStorage.remove("user_id");
-    // SyncStorage.remove("username");
-    // SyncStorage.remove("email");
-    // SyncStorage.remove("horoscope");
-    // SyncStorage.remove("cartItems");
-    await AsyncStorage.removeItem("user_token");
-    await AsyncStorage.removeItem("user_id");
-    await AsyncStorage.removeItem("username");
-    await AsyncStorage.removeItem("email");
-    await AsyncStorage.removeItem("horoscope");
-    await AsyncStorage.removeItem("cartItems");
+export const loginUser = (email, password) => async (dispatch) => {
+  try {
+    const res = await api.login(email, password);
 
-    await dispatch(logout());
-  };
+    if (res === "Wrong Email or Password") {
+      dispatch(loginFailed());
+    } else if (res?.token) {
+      await AsyncStorage.setItem("user_token", res.token);
+      await AsyncStorage.setItem("user_id", res.id);
+      await AsyncStorage.setItem("username", res.name);
+      await AsyncStorage.setItem("email", email);
+      await AsyncStorage.setItem("horoscope", res.horoscope);
+
+      dispatch(loginSuccess(res));
+    }
+  } catch (error) {
+    console.error("Login failed:", error.message);
+  }
+};
+
+export const logoutUser = () => async (dispatch) => {
+  try {
+    await AsyncStorage.multiRemove([
+      "user_token",
+      "user_id",
+      "username",
+      "email",
+      "horoscope",
+      "cartItems",
+    ]);
+
+    dispatch(logout());
+  } catch (error) {
+    console.error("Logout failed:", error.message);
+  }
 };

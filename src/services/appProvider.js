@@ -2,7 +2,6 @@ import React, { createContext, useState, useEffect } from "react";
 import { calculateHoroscope } from "../utilities/utils";
 import moment from "moment";
 import Loading from "../components/loading";
-// import SyncStorage from "sync-storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const AppContext = createContext();
@@ -17,23 +16,35 @@ export const AppProvider = ({ children }) => {
   const [fullWidth, setFullWidth] = useState(true);
   const [loggedOut, setLoggedOut] = useState(true);
 
-  const getUserSign = async () => {
-    await AsyncStorage.getItem("horoscope");
+  const fetchUserSign = async () => {
+    try {
+      const horoscope = await AsyncStorage.getItem("horoscope");
+      setUserSign(horoscope);
+    } catch (error) {
+      console.error("Error fetching horoscope:", error);
+    }
   };
 
   useEffect(() => {
-    if (getUserSign()) setUserSign(await AsyncStorage.getItem("horoscope"));
+    fetchUserSign();
 
-    let date = moment().format("YYYY-MM-DD");
-    let month = Number(date.split("-")[1]);
-    let day = Number(date.split("-")[2]);
-    let sign = calculateHoroscope(month, day);
+    const date = moment();
+    const month = date.month() + 1; // moment months are 0-indexed
+    const day = date.date();
+    const sign = calculateHoroscope(month, day);
     setMonthSign(sign);
-    console.log("THIS month is => ", sign);
+    console.log("This month is =>", sign);
 
-    typeof window !== "undefined" && window.innerWidth <= 1024
-      ? setFullWidth(false)
-      : setFullWidth(true);
+    const handleResize = () => {
+      setFullWidth(window.innerWidth > 1024);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   useEffect(() => {
@@ -41,28 +52,28 @@ export const AppProvider = ({ children }) => {
   }, [loading]);
 
   useEffect(() => {
-    console.log({ userSign }, { loggedOut });
+    console.log({ userSign, loggedOut });
 
-    userSign && !loggedOut
-      ? setBg({
-          margin: 0,
-          background: `linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1)), url('/assets/images/backgound/${userSign}_bg.png') center left fixed`,
-          // minHeight: '100vh',
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "flex-start",
-          paddingBottom: "50px",
-        })
-      : setBg({
-          margin: 0,
-          background:
-            'linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1)), url("/assets/images/landing/landing_bg.jpg") no-repeat center',
-          backgroundSize: "cover",
-          // minHeight: 'calc(100vh - 90px)',
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "flex-start",
-        });
+    setBg(
+      userSign && !loggedOut
+        ? {
+            margin: 0,
+            background: `linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1)), url('/assets/images/backgound/${userSign}_bg.png') center left fixed`,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "flex-start",
+            paddingBottom: "50px",
+          }
+        : {
+            margin: 0,
+            background:
+              'linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1)), url("/assets/images/landing/landing_bg.jpg") no-repeat center',
+            backgroundSize: "cover",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "flex-start",
+          },
+    );
   }, [userSign, loggedOut]);
 
   const values = {
